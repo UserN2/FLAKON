@@ -12,7 +12,7 @@
 
 Как установить
 
-Адрес игры: https://ВАШ-ЛОГИН.github.io/РЕПОЗИТОРИЙ/
+Адрес игры: https://usern2.github.io/FLAKON/
 
 Android
 
