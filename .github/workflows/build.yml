@@ -66,5 +66,29 @@ jobs:
       - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with: { name: flakon-apk, path: app/build/outputs/apk/debug/app-debug.apk }
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Flakon-Android.apk
       - uses: softprops/action-gh-release@v2
-        with: { tag_name: apk, files: app/build/outputs/apk/debug/app-debug.apk }
+        with: { tag_name: apk, files: Flakon-Android.apk }
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - shell: bash
+        run: |
+          mkdir win && cp icon.png win/ && cd win
+          cat > main.js <<X
+          const {app,BrowserWindow}=require('electron');
+          app.whenReady().then(()=>new BrowserWindow({width:480,height:860,autoHideMenuBar:true}).loadURL('https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/'));
+          app.on('window-all-closed',()=>app.quit());
+          X
+          cat > package.json <<'X'
+          {"name":"flakon","version":"1.0.0","description":"Flakon","author":"Flakon","main":"main.js",
+           "build":{"appId":"ru.flakon.game","productName":"Flakon","files":["main.js"],"win":{"icon":"icon.png","target":"portable","artifactName":"Flakon.exe"}}}
+          X
+          npm install -D electron@33 electron-builder@25
+          npx electron-builder --win --publish never
+      - uses: softprops/action-gh-release@v2
+        with: { tag_name: apk, files: win/dist/Flakon.exe }
