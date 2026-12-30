@@ -4,7 +4,7 @@
 
 ## Установка
 
-**Игра в браузере:** https://github.com/UserN2/FLAKON
+**Игра в браузере:** https://usern2.github.io/FLAKON/
 
 - **Android:** скачайте `Flakon-Android.apk` из [релиза](../../releases/tag/apk) и разрешите установку.
 - **Windows:** скачайте `Flakon.exe` из [релиза](../../releases/tag/apk) и запустите, установка не нужна. Если появится предупреждение: «Подробнее» → «Выполнить в любом случае».
