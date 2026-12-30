@@ -16,7 +16,7 @@
 
 Android
 
-1. Откройте страницу загрузки и скачайте app-debug.apk.
+1. Откройте [страницу загрузки](https://github.com/UserN2/FLAKON/releases/tag/apk) и скачайте app-debug.apk.
 2. Откройте файл и разрешите установку из этого источника.
 
 iPhone / iPad
