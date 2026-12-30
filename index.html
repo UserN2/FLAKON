@@ -1,0 +1,170 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Флакон: симулятор духов</title>
+<meta name="claude:search" content="Симулятор духов на русском: покупка ароматов, проверка на подделку, коллекция, лаборатория своих духов и рынок. Похоже на экономический тайкун про парфюмерию.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Prata&family=Golos+Text:wght@400;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="config.js"></script>
+<style>
+:root{--bg:#eae7f0;--card:#fff;--ink:#231a35;--mut:#6d657d;--acc:#5b3f8c;--on:#fff;--liq:#d18a2c;--line:#d5cfdf;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1426;--card:#271f38;--ink:#f0ebf8;--mut:#aa9fbf;--acc:#b597ee;--on:#1a1426;--line:#43385a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1a1426;--card:#271f38;--ink:#f0ebf8;--mut:#aa9fbf;--acc:#b597ee;--on:#1a1426;--line:#43385a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 'Golos Text',system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:12px 12px 90px}h1,h3{font-family:Prata,Georgia,serif;font-weight:400;margin:0}h1{font-size:30px}h3{font-size:18px}
+.c{background:var(--card);border-radius:18px 18px 6px 6px;padding:14px;margin:10px 0}
+.top{display:flex;gap:12px}small,.m{color:var(--mut)}
+.bt{flex:0 0 46px;height:64px;border:2px solid var(--acc);border-radius:8px 8px 14px 14px;margin-top:10px;position:relative;background:linear-gradient(to top,var(--liq) var(--v),transparent var(--v))}
+.bt:before{content:"";position:absolute;left:12px;top:-12px;width:18px;height:10px;background:var(--acc);border-radius:3px}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+button{cursor:pointer;margin:6px 4px 0 0}button.p{background:var(--acc);color:var(--on);border-color:var(--acc)}button:disabled{opacity:.4}
+.s{display:grid;grid-template-columns:105px 1fr 30px;gap:6px;align-items:center;font-size:12px}.s i{height:6px;background:var(--line);border-radius:3px}.s b{display:block;height:100%;background:var(--acc);border-radius:3px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;margin:0;border:0;border-radius:0;padding:14px 2px;font-size:13px}nav button.on{color:var(--acc);font-weight:600;box-shadow:inset 0 3px var(--acc)}
+#msg{position:sticky;top:env(safe-area-inset-top,0);z-index:2;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:10px;margin:8px 0}#msg:empty{display:none}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}
+</style></head><body><main><h1>Флакон</h1><div id="hud"></div><div id="msg" aria-live="polite"></div><div id="view"></div></main><nav id="nav"></nav>
+<script>
+// ингредиенты: имя, цена, слой(0 верх,1 сердце,2 база), мужественность, стойкость, нишевость
+const I=[['Бергамот',250,0,55,20,10],['Грейпфрут',200,0,65,20,10],['Вишня',600,0,25,45,50],['Миндаль',450,0,35,45,45],['Перец',300,0,75,35,30],['Малина',350,0,20,30,25],
+['Роза',800,1,20,55,30],['Жасмин',750,1,15,55,30],['Лаванда',250,1,65,40,15],['Табак',1100,1,80,85,75],['Мускатный орех',300,1,70,45,30],['Морская соль',400,1,55,30,45],
+['Ваниль',900,2,30,80,35],['Кедр',500,2,75,65,30],['Пачули',600,2,60,80,55],['Мускус',700,2,45,75,25],['Сандал',1200,2,50,80,50],['Уд',3000,2,70,98,95]];
+// имя, цена, муж, жен, популярность, нишевость, стойкость, рецепт
+const P=[
+['Lacoste Essential Sport',4500,85,15,70,12,42,[1,4,13]],
+['Givenchy Gentlemen Only',7500,88,12,65,28,60,[0,4,10,13,14]],
+['Tiziana Terenzi Kirke',21000,30,70,82,80,92,[5,7,12,15,16,14]],
+['Tom Ford Vanilla Sex',36000,42,56,75,82,80,[3,7,12,16]],
+['Tom Ford Tobacco Vanille',32000,62,48,88,70,93,[9,12,10]],
+['Tom Ford Lost Cherry',34000,38,62,95,68,74,[2,3,6,7,12]],
+['Ночной трамвай',6000,60,45,35,66,58,[0,8,15]],
+['Бабушкин сад',3800,15,90,48,30,45,[5,6,7]],
+['Соляной маяк',9800,55,50,52,62,50,[1,11,13]],
+['Кабинет капитана',14500,92,10,40,72,86,[4,9,13,14]],
+['Вишнёвый приговор',11800,35,68,72,55,70,[2,4,15]],
+['Белый шум',5200,48,52,60,40,48,[0,11,15]],
+['Шахерезада 1002',27000,52,58,44,96,99,[6,17,16,12]]];
+const S=[['Бутик',1.0,1.2,.05],['Маркетплейс',.7,.95,.35],['Продавец с рук',.35,.75,.55],['Посылка из-за границы',.2,.45,.6]];
+// проверки: название, признак оригинала, признак пали
+const C=[['Плёнка','Слюда натянута туго, швы ровные.','Слюда морщит, виден клей.'],['Батч-код','Коды на коробке и флаконе совпали.','Код на коробке не совпал с флаконом.'],['Крышка','Тяжёлая, садится с мягким щелчком.','Лёгкая и чуть болтается.'],['Распылитель','Даёт мелкое ровное облако.','Плюётся крупными каплями.'],['Блоттер','Аромат раскрывается слоями.','Сначала резкий спирт, потом плоско.'],['Шрифт','Буквы чёткие, отступы ровные.','Буквы расплылись, кернинг пляшет.']];
+const R=n=>Math.floor(Math.random()*n),$=id=>document.getElementById(id),F=n=>Math.round(n).toLocaleString('ru')+' ₽';
+let G,tab='shop',mix={},arm=0;
+const fresh=()=>({money:60000,day:1,rep:10,shelf:[],ing:I.map(()=>0),offers:[],forage:3,worn:0,trend:I.map(()=>1),news:'Открытие лавки. Удачи!',order:null,made:0});
+function offers(){G.offers=[...Array(8)].map(()=>{const p=R(P.length),s=R(S.length),fake=Math.random()<S[s][3],q=fake?1+R(3):0,d=S[s];return{p,s,q,price:Math.round(P[p][1]*(d[1]+Math.random()*(d[2]-d[1]))/100)*100,seen:{}}})}
+function order(){const t=[['унисекс',b=>Math.abs(b.m-b.f)<21],['стойкий аромат (75+)',b=>b.st>=75],['что-то нишевое (65+)',b=>b.ni>=65],['мужской аромат',b=>b.m-b.f>=21],['женский аромат',b=>b.f-b.m>=21]];G.order={t:R(t.length),bonus:2000+R(9)*500};G.T=0}
+const want=[b=>Math.abs(b.m-b.f)<21,b=>b.st>=75,b=>b.ni>=65,b=>b.m-b.f>=21,b=>b.f-b.m>=21],wn=['унисекс','стойкий (75+)','нишевый (65+)','мужской','женский'];
+const bottle=p=>{const x=P[p];return{n:x[0],base:x[1],m:x[2],f:x[3],po:x[4],ni:x[5],st:x[6],r:x[7],v:100}};
+const trend=b=>b.r.reduce((a,i)=>a+G.trend[i],0)/b.r.length;
+let value=b=>b.base*.8*trend(b)*(b.v/100)*(1+G.rep/500);
+function say(t){$('msg').textContent=t}
+function save(){try{localStorage.setItem('flakon1',JSON.stringify(G))}catch(e){}}
+const bar=(n,v)=>`<div class="s"><span>${n}</span><i><b style="width:${v}%"></b></i><span>${v}</span></div>`;
+function card(b,extra){const g=Math.abs(b.m-b.f)<21?'унисекс':b.m>b.f?'мужской':'женский';return`<div class="c"><div class="top"><div class="bt" style="--v:${b.v}%"></div><div><h3>${b.n}</h3><small>${g}, ${['Верх','Сердце','База'].map((l,z)=>'<br>'+l+': '+(b.r.filter(i=>I[i][2]==z).map(i=>I[i][0].toLowerCase()).join(', ')||'нет')).join('')}${b.age!==undefined?'<br>Настаивается дней: '+b.age:''}</small></div></div>${bar('Популярность',b.po)+bar('Нишевость',b.ni)+bar('Стойкость',b.st)+bar('Цена',Math.min(100,Math.round(b.base/380)))+bar('Мужественность',b.m)+bar('Женственность',b.f)}${extra}</div>`}
+const btn=(f,t,c='',d)=>`<button class="${c}" onclick="${f}" ${d?'disabled':''}>${t}</button>`;
+const V={
+shop(){return`<p class="m">На один флакон есть 3 проверки. Они могут обмануть: и оригинал бывает с браком, и хорошая паль проходит тест.</p>`+(G.offers.map((o,k)=>{const used=Object.keys(o.seen).length;return card(bottle(o.p),`<p><b>${F(o.price)}</b>, ${S[o.s][0]}</p>${C.map((c,j)=>o.seen[j]===undefined?btn(`check(${k},${j})`,c[0],'',used>=3):`<div>${o.seen[j]?'⚠️':'✅'} ${c[0]}: ${c[o.seen[j]?2:1]}</div>`).join('')}<div>${btn(`buy(${k})`,'Купить','p',G.money<o.price)+btn(`skip(${k})`,'Это паль, ухожу')}</div>`)}).join('')||'<p>Всё разобрали. Начните новый день.</p>')},
+shelf(){return G.shelf.map((b,k)=>card(b,`<p>${b.known?(b.q?'❌ Паль':'✔️ Оригинал'):'❔ Подлинность не проверена'}. Остаток ${b.v}%, рынок ≈ ${F(b.known&&b.q?value(b)*.12:value(b))}</p>${btn(`wear(${k})`,'Нанести','p',G.worn>=2)+btn(`sell(${k})`,'Продать')+(want[G.order.t](b)&&!G.T?btn(`sell(${k},1)`,'Отдать по заказу'):'')+(b.known?'':btn(`expert(${k})`,'Экспертиза 2 500 ₽','',G.money<2500))}`)).join('')||'<p>Полка пуста. Загляните в лавку или лабораторию.</p>'},
+lab(){const n=Object.values(mix).reduce((a,b)=>a+b,0);return`<div class="c"><h3>Организ парфюмера</h3><small>От 3 до 10 частей. Нужны верх, сердце и база. Для повтора известного аромата ориентируйтесь на его ноты.</small>${I.map((x,i)=>`<div class="r"><span>${x[0]} <small>${['верх','сердце','база'][x[2]]}, есть ${G.ing[i]}</small></span><span style="white-space:nowrap">${mix[i]?btn(`add(${i},-1)`,'−')+' '+mix[i]+' ':''}${btn(`add(${i},1)`,'+','',(mix[i]||0)>=G.ing[i]||n>=10)}${btn(`get(${i})`,F(x[1]*G.trend[i]),'',G.money<x[1]*G.trend[i])}</span></div>`).join('')}<p>В колбе частей: ${n}</p><select id="conc" aria-label="Концентрация"><option value="0">Туалетная вода</option><option value="1">Парфюмерная вода, спирт и фиксатор 800 ₽</option><option value="2">Экстракт, 2500 ₽</option></select><input id="nm" maxlength="30" placeholder="Название ваших духов" aria-label="Название">${btn('create()','Смешать духи','p')}${btn('forage()',`Собрать сырьё (${G.forage})`,'',!G.forage)}</div>`},
+market(){const top=I.map((x,i)=>[x[0],G.trend[i]]).sort((a,b)=>b[1]-a[1]);return`<div class="c"><h3>Рынок</h3><p>${G.news}</p>${top.map(x=>`<div class="r"><span>${x[0]}</span><span>${x[1]>1?'▲':'▼'} ${Math.round(x[1]*100)}%</span></div>`).join('')}<p class="m">Аренда 500 ₽ в день. Создано своих ароматов: ${G.made}.</p>${btn('reset()',arm?'Точно стереть всё? Нажмите ещё раз':'Начать заново')}</div>`}};
+function draw(){const nm=$('nm')?.value;$('hud').innerHTML=`<p><b>${F(G.money)}</b>. День ${G.day}, репутация ${G.rep}/100<br><small>Заказ: ${G.T?'выполнен':wn[G.order.t]+', премия '+F(G.order.bonus)}</small></p>${btn('next()','Следующий день','p')}`;$('view').innerHTML=V[tab]();if(nm&&$('nm'))$('nm').value=nm;$('nav').innerHTML=[['shop','Лавка'],['shelf',`Полка (${G.shelf.length})`],['lab','Лаборатория'],['market','Рынок'],['net','Онлайн']].map(t=>`<button class="${tab==t[0]?'on':''}" onclick="tab='${t[0]}';arm=0;draw();scrollTo(0,0)">${t[1]}</button>`).join('');save()}
+const rep=n=>G.rep=Math.max(0,Math.min(100,G.rep+n));
+function check(k,j){const o=G.offers[k];o.seen[j]=Math.random()<[.1,.85,.6,.32][o.q]?1:0;draw()}
+function buy(k){const o=G.offers.splice(k,1)[0];G.money-=o.price;if(o.s==3&&Math.random()<.25){say('Посылка пропала на таможне. Деньги не вернут.');return draw()}G.shelf.push({...bottle(o.p),q:o.q});say('Флакон на полке. Оригинал ли он, покажет время или эксперт.');draw()}
+function skip(k){const o=G.offers.splice(k,1)[0];if(o.q){rep(3);say('Верно, это была паль! Репутация +3')}else{rep(-1);say('Это был оригинал. Упущенная сделка, репутация −1')}draw()}
+function expert(k){const b=G.shelf[k];G.money-=2500;b.known=1;if(b.q)b.st=Math.round(b.st*.4);say(b.q?'Эксперт: это паль.':'Эксперт: оригинал!');draw()}
+function wear(k){const b=G.shelf[k];G.worn++;b.v-=10;const st=b.q&&!b.known?b.st*[0,.25,.45,.7][b.q]:b.st,h=Math.max(1,Math.round(st/10)),good=Math.random()*130<(b.po+st)/2;rep(good?2:0);say(`${b.n}: держался ${h} ч. ${good?'Вам сделали комплимент, репутация +2.':'Сегодня никто не заметил.'}${h<4&&b.st>65?' Подозрительно быстро выветрился…':''}`);if(b.v<=0)G.shelf.splice(k,1);draw()}
+function sell(k,o){const b=G.shelf[k];let sum=value(b),t='Продано';if(b.q&&b.known){sum*=.12;t='Честно продано как реплика'}else if(b.q&&Math.random()<[0,.8,.55,.3][b.q]){G.money-=1500;rep(-12);b.known=1;say('Покупатель распознал паль! Штраф 1 500 ₽, репутация −12.');return draw()}if(o){sum+=G.order.bonus;G.T=1;rep(5);t='Заказ выполнен'}G.money+=Math.round(sum);G.shelf.splice(k,1);say(`${t}: +${F(sum)}`);draw()}
+function get(i){G.money-=Math.round(I[i][1]*G.trend[i]);G.ing[i]++;draw()}
+function add(i,d){mix[i]=(mix[i]||0)+d;if(mix[i]<=0)delete mix[i];draw()}
+function forage(){const pool=[0,1,5,6,7,8,11,13],i=pool[R(pool.length)];G.forage--;G.ing[i]++;say('Вы нашли: '+I[i][0]);draw()}
+function create(){const ids=Object.keys(mix).map(Number),n=ids.reduce((a,i)=>a+mix[i],0),name=$('nm').value.trim().replace(/[<>&"]/g,'');
+if(n<3||new Set(ids.map(i=>I[i][2])).size<3)return say('Нужно минимум 3 части: верх, сердце и база.');if(!name)return say('Придумайте название.');
+const avg=c=>Math.round(ids.reduce((a,i)=>a+I[i][c]*mix[i],0)/n),share=l=>ids.reduce((a,i)=>a+(I[i][2]==l?mix[i]:0),0)/n;
+let best,sim=0;P.forEach(p=>{const s=ids.filter(i=>p[7].includes(i)).length/new Set([...ids,...p[7]]).size;if(s>sim){sim=s;best=p}});
+const harm=Math.max(20,Math.round(100-(Math.abs(share(0)-.3)+Math.abs(share(1)-.3)+Math.abs(share(2)-.4))*70-Math.max(0,ids.length-6)*10)),m=avg(3),cost=ids.reduce((a,i)=>a+I[i][1]*mix[i],0),luck=R(21)-10;
+const like=sim>=.6,po=Math.max(5,Math.min(100,(like?Math.round(best[4]*sim):harm-25)+luck)),ni=Math.min(100,avg(5)+(like?0:15));
+ids.forEach(i=>G.ing[i]-=mix[i]);mix={};G.made++;
+G.shelf.push({n:name,base:Math.round(cost*(1+harm/80+po/100+(like?.3:ni/150))),m,f:100-m,po,ni,st:Math.min(100,Math.round(avg(4)*(.7+share(2)*.6))),r:ids,v:100,q:0,known:1});
+tab='shelf';say(`Гармония ${harm}/100. ${like?`По мотивам ${best[0]}, сходство ${Math.round(sim*100)}%.`:'Эксклюзив!'}`);draw()}
+function next(){G.day++;G.money-=500;G.worn=0;G.forage=3;G.trend=G.trend.map(t=>Math.round(Math.max(.6,Math.min(1.7,t*.8+.2+(Math.random()-.5)*.25))*100)/100);
+const i=R(I.length),up=Math.random()<.6;G.trend[i]=up?1.6:.65;G.news=`${I[i][0]}: ${up?'блогеры устроили ажиотаж, цены растут':'рынок пресытился, цены падают'}.`;
+offers();order();if(G.money<1000&&!G.shelf.length){G.money+=8000;G.news+=' Друг одолжил вам 8 000 ₽.'}say(G.news);draw()}
+function reset(){if(!arm){arm=1;return draw()}arm=0;G=fresh();mix={};offers();order();say('Новая игра');draw()}
+I.push(['Лимон',180,0,55,15,8],['Ананас',400,0,60,30,25],['Кофе',800,1,55,70,60],['Ирис',2200,1,35,65,70],['Тубероза',1400,1,8,75,55],['Кожа',1700,2,85,85,72],['Амбра',2500,2,50,90,68]);
+const A=n=>I.findIndex(x=>x[0]==n);
+`Dior Sauvage,11000,88,20,99,8,75,Бергамот Перец Лаванда Амбра
+Bleu de Chanel,12500,86,22,95,12,72,Грейпфрут Мускатный_орех Кедр Сандал
+Chanel №5,14000,5,97,93,20,78,Лимон Роза Жасмин Ваниль
+Chanel Chance Eau Tendre,11500,5,95,85,10,55,Грейпфрут Жасмин Ирис Мускус
+Coco Mademoiselle,12800,8,95,92,15,80,Бергамот Роза Жасмин Пачули
+YSL Black Opium,10500,10,93,94,14,76,Перец Кофе Жасмин Ваниль
+YSL Libre,11000,25,88,88,16,78,Бергамот Лаванда Жасмин Амбра
+Lancôme La Vie Est Belle,9000,3,96,90,8,82,Малина Ирис Жасмин Пачули
+Carolina Herrera Good Girl,9500,7,94,86,18,77,Миндаль Кофе Тубероза Ваниль
+Dior J'adore,12000,3,97,84,14,66,Бергамот Роза Жасмин Мускус
+Miss Dior,11500,4,95,82,12,62,Бергамот Роза Ирис Мускус
+Armani Acqua di Giò,8500,90,18,91,8,55,Лимон Морская_соль Жасмин Кедр
+Armani Sì,9800,6,93,78,18,74,Малина Роза Ваниль Пачули
+Versace Eros,7000,85,25,89,10,74,Лимон Лаванда Ваниль Кедр
+Versace Bright Crystal,6500,4,94,80,8,50,Грейпфрут Роза Мускус Амбра
+Paco Rabanne 1 Million,7800,87,20,88,12,78,Грейпфрут Роза Кожа Амбра
+Jean Paul Gaultier Le Male,7200,82,28,83,22,80,Бергамот Лаванда Ваниль Сандал
+Dolce&Gabbana Light Blue,6800,30,82,82,8,45,Лимон Жасмин Кедр Мускус
+Creed Aventus,34000,85,35,90,70,84,Ананас Бергамот Пачули Мускус
+Creed Silver Mountain Water,30000,55,52,60,75,62,Бергамот Морская_соль Сандал Мускус
+MFK Baccarat Rouge 540,30000,48,58,96,66,96,Жасмин Амбра Кедр Мускус
+Byredo Gypsy Water,21000,54,50,62,78,55,Бергамот Лимон Сандал Амбра
+Byredo Bal d'Afrique,21000,45,60,58,76,65,Лимон Жасмин Кедр Мускус
+Le Labo Santal 33,25000,60,55,80,82,85,Ирис Сандал Кожа Кедр
+Le Labo Another 13,24000,50,52,50,85,70,Амбра Мускус Жасмин
+Kilian Angels' Share,28000,58,48,76,80,86,Кофе Ваниль Сандал Амбра
+Kilian Good Girl Gone Bad,27000,8,92,55,78,80,Роза Тубероза Жасмин Амбра
+Initio Oud for Greatness,29000,75,35,68,88,97,Уд Лаванда Мускатный_орех Пачули
+Parfums de Marly Delina,27000,6,94,78,66,86,Бергамот Роза Ваниль Мускус
+Parfums de Marly Layton,26000,78,34,75,62,88,Бергамот Лаванда Ваниль Сандал
+Xerjoff Erba Pura,24000,46,56,74,72,93,Лимон Бергамот Ваниль Амбра
+Nasomatto Black Afgano,23000,72,38,45,94,98,Кофе Табак Уд
+Montale Intense Cafe,9500,45,60,66,55,88,Кофе Роза Ваниль Амбра
+Mancera Cedrat Boise,10500,78,32,64,52,85,Лимон Жасмин Кедр Кожа
+Zarkoperfume Molecule 8,12000,50,50,48,80,60,Перец Кедр Амбра
+Tom Ford Ombré Leather,17000,75,34,72,55,86,Перец Жасмин Кожа Амбра
+Tom Ford Oud Wood,31000,70,42,73,76,80,Перец Уд Сандал Ваниль
+Guerlain Shalimar,13000,12,90,55,48,88,Лимон Ирис Ваниль Кожа
+Hermès Terre d'Hermès,11500,90,15,70,35,70,Грейпфрут Перец Кедр Пачули`.split('\n').forEach(l=>{const [n,p,m,f,po,ni,st,r]=l.split(',');P.push([n,+p,+m,+f,+po,+ni,+st,r.split(' ').map(x=>A(x.replace('_',' ')))])});
+const clean=s=>String(s).replace(/[<>&"'`]/g,'').slice(0,30),num=(v,a=0,b=100)=>Math.max(a,Math.min(b,Math.round(+v)||0));
+let N={c:null,code:'',lots:{},pl:{},want:{},log:[],st:''};
+const send=m=>N.c&&N.c.publish('flakon-game/v1/'+N.code,JSON.stringify({...m,id:G.id}));
+function beat(){send({t:'hi',nick:G.nick,money:G.money,rep:G.rep});G.lots.forEach(l=>send({t:'lot',...l}))}
+function join(nw){if(!window.mqtt)return say('Нет связи: онлайн работает в APK при включённом интернете.');const code=nw?Math.random().toString(36).slice(2,8):clean($('code').value).trim().toLowerCase();if(!code)return say('Введите код комнаты.');G.nick=clean($('nick').value)||'Игрок';leave();N.code=code;N.st='Подключаюсь…';N.c=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+N.c.on('connect',()=>{N.st='В сети';N.c.subscribe('flakon-game/v1/'+code,()=>beat());draw()});N.c.on('error',()=>{N.st='Ошибка связи';draw()});N.c.on('offline',()=>{N.st='Связь потеряна';draw()});N.c.on('message',(_,d)=>{try{hear(JSON.parse(d))}catch(e){}});draw()}
+function leave(){N.c&&N.c.end(true);N={c:null,code:'',lots:{},pl:{},want:{},log:[],st:''};draw()}
+function hear(m){if(m.id===G.id)return;
+if(m.t=='hi'){N.pl[m.id]={n:clean(m.nick),m:num(m.money,0,1e9),r:num(m.rep),at:Date.now()}}
+if(m.t=='lot'){const b=m.b;N.lots[clean(m.lid)]={from:m.id,price:num(m.price,1,1e7),b:{n:clean(b.n),base:num(b.base,1,1e7),m:num(b.m),f:num(b.f),po:num(b.po),ni:num(b.ni),st:num(b.st),v:num(b.v),q:num(b.q,0,3),r:b.r.filter(i=>I[i])},seen:N.lots[m.lid]?.seen||{}}}
+if(m.t=='want'&&m.to===G.id){const k=G.lots.findIndex(l=>l.lid===m.lid);if(k>=0){const l=G.lots.splice(k,1)[0];G.money+=l.price;send({t:'sold',lid:l.lid,to:m.id});say('Ваш лот купили: +'+F(l.price))}}
+if(m.t=='sold'){const l=N.lots[m.lid];if(l&&l.from===m.id){if(m.to===G.id&&N.want[m.lid]){G.money-=l.price;G.shelf.push(l.b);say('Куплено у игрока. Проверьте, что вам продали…')}delete N.lots[m.lid]}}
+if(m.t=='gone'&&N.lots[m.lid]?.from===m.id)delete N.lots[m.lid];
+if(m.t=='chat')N.log=[...N.log,clean(m.nick)+': '+clean(m.text)].slice(-6);
+if(tab=='net')draw();else save()}
+function list(){const k=+$('lotk').value,price=num($('price').value,0,1e7),b=G.shelf[k];if(!b||!price)return say('Выберите флакон и цену.');G.shelf.splice(k,1);G.lots.push({lid:G.id+Date.now(),price,b});beat();draw()}
+function unlist(k){const l=G.lots.splice(k,1)[0];G.shelf.push(l.b);send({t:'gone',lid:l.lid});draw()}
+function ask(k){const l=N.lots[k];if(G.money<l.price)return say('Не хватает денег.');N.want[k]=1;send({t:'want',lid:k,to:l.from});say('Запрос отправлен продавцу.')}
+function lcheck(k,j){const l=N.lots[k];l.seen[j]=Math.random()<[.1,.85,.6,.32][l.b.q]?1:0;draw()}
+function chat(){const t=clean($('say').value);if(!t)return;send({t:'chat',nick:G.nick,text:t});N.log.push(G.nick+': '+t);$('say').value='';draw()}
+V.net=()=>{if(!N.c)return`<div class="c"><h3>Онлайн-комната</h3><p>Один игрок создаёт комнату и сообщает код, остальные входят по нему.</p><input id="nick" placeholder="Ваше имя" value="${G.nick||''}">${btn('join(1)','Создать комнату','p')}<p><input id="code" placeholder="Код комнаты">${btn('join()','Войти')}</p></div>`;
+const pl=[{n:G.nick+' (вы)',m:G.money,r:G.rep},...Object.values(N.pl).filter(p=>Date.now()-p.at<40000)].sort((a,b)=>b.m-a.m);
+return`<div class="c"><h3>Комната ${N.code}</h3><small>${N.st}</small>${pl.map(p=>`<div class="r"><span>${p.n}</span><span>${F(p.m)}, реп. ${p.r}</span></div>`).join('')}${btn('leave()','Выйти')}</div><div class="c"><h3>Чат</h3>${N.log.map(x=>`<div>${x}</div>`).join('')}<input id="say" placeholder="Сообщение">${btn('chat()','Отправить')}</div><div class="c"><h3>Продать игрокам</h3><select id="lotk" style="max-width:100%">${G.shelf.map((b,k)=>`<option value="${k}">${b.n}, ${b.v}%</option>`).join('')}</select><input id="price" type="number" inputmode="numeric" placeholder="Цена, ₽">${btn('list()','Выставить','p')}${G.lots.map((l,k)=>`<div class="r"><span>${l.b.n}, ${F(l.price)}</span>${btn(`unlist(${k})`,'Снять')}</div>`).join('')}</div>`+Object.entries(N.lots).map(([k,l])=>card(l.b,`<p><b>${F(l.price)}</b>, продаёт ${N.pl[l.from]?.n||'игрок'}</p>${C.map((c,j)=>l.seen[j]===undefined?btn(`lcheck('${k}',${j})`,c[0],'',Object.keys(l.seen).length>=3):`<div>${l.seen[j]?'⚠️':'✅'} ${c[l.seen[j]?2:1]}</div>`).join('')}<div>${btn(`ask('${k}')`,'Купить','p')}</div>`)).join('')};
+const d0=draw;draw=()=>{const keep=['conc','nick','code','price','say','lotk'].map(i=>[i,$(i)?.value,document.activeElement?.id==i]);d0();keep.forEach(([i,v,a])=>{const e=$(i);if(e&&v)e.value=v;if(e&&a)e.focus()})};
+const c0=create;create=()=>{const z=+$('conc').value,fee=[0,800,2500][z],n=Object.values(mix).reduce((a,b)=>a+b,0),was=G.made;if(G.money<fee)return say('Не хватает денег на основу.');
+if(n>=8&&Math.random()<.15){Object.keys(mix).forEach(i=>G.ing[i]-=mix[i]);mix={};say('Колба лопнула! Всё сырьё пропало.');return draw()}
+c0();if(G.made>was){const b=G.shelf.at(-1);G.money-=fee;b.base=Math.round(b.base*[1,1.25,1.7][z]+fee);b.st=Math.min(100,b.st+[0,10,22][z]);b.age=0;draw()}};
+const w0=wear;wear=k=>{const b=G.shelf[k],bad=b.q&&!b.known&&Math.random()<.25;w0(k);if(bad){G.money-=2000;rep(-4);say('Аллергия от неизвестной химии! Врач 2 000 ₽, репутация −4.');draw()}};
+function loan(){if(G.debt>0){if(G.money<G.debt)return say('Не хватает, чтобы вернуть долг.');G.money-=G.debt;G.debt=0}else{G.money+=30000;G.debt=33000}draw()}
+const n0=next;next=()=>{n0();const ev=[],r=Math.random();
+G.shelf.forEach(b=>{if(b.age!==undefined&&b.age<7){b.age++;b.base=Math.round(b.base*1.05);if(Math.random()<.04){b.st=Math.round(b.st*.5);b.base=Math.round(b.base*.4);b.age=undefined;ev.push(b.n+' прокис при настаивании.')}}});
+if(G.shelf.length){const k=R(G.shelf.length),b=G.shelf[k];if(r<.07){G.shelf.splice(k,1);ev.push('Ночная кража: пропал '+b.n+'.')}else if(r<.14){b.v=Math.max(10,b.v-40);ev.push('Кот задел полку: '+b.n+' частично разлился.')}else if(r<.22&&G.shelf.some(x=>x.q)){const q=G.shelf.filter(x=>x.q).length;G.shelf=G.shelf.filter(x=>!x.q);G.money-=4000*q;rep(-8);ev.push('Проверка изъяла паль, штраф '+F(4000*q)+'.')}}
+if(G.debt>0){G.debt=Math.round(G.debt*1.08);ev.push('Долг вырос до '+F(G.debt)+'.')}
+if(G.debt>90000){const id=G.id,nick=G.nick,lots=G.lots;G=Object.assign(fresh(),{id,nick,lots,debt:0});offers();order();ev.push('Банкротство! Коллекторы забрали всё, начинаем заново.')}
+if(ev.length)say(ev.join(' '));draw()};
+const m0=V.market;V.market=()=>m0()+`<div class="c"><h3>Займ</h3><p>30 000 ₽, долг растёт на 8% в день. При долге выше 90 000 ₽ наступает банкротство.</p>${btn('loan()',G.debt>0?'Вернуть '+F(G.debt):'Взять 30 000 ₽')}</div>`;
+setInterval(()=>{if(N.c){beat();if(tab=='net')draw()}},15000);
+try{G=JSON.parse(localStorage.getItem('flakon1'))}catch(e){}
+if(!G){G=fresh();offers();order()}G.id||=Math.random().toString(36).slice(2,10);G.lots||=[];G.debt||=0;I.forEach((_,i)=>{G.ing[i]??=0;G.trend[i]??=1});draw();
+</script><script src="ext.js"></script></body></html>
